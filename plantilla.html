@@ -89,12 +89,13 @@ const NIV=[
   regla:`Ahora cada lámpara tiene tres estados: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso.<br>Deja la <b>1 roja</b>, la <b>2 verde</b> y las demás apagadas, con el menor número de turnos.`},
  {id:"3a",t:"Nivel 3a",s:"9 lámparas",n:9,q:3,meta:[1,2,0,0,0,0,0,0,0],min:null,fan:()=>campanasDelOraculo(),
   regla:`Nueve lámparas, con la misma regla: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso.<br>Deja la <b>1 roja</b>, la <b>2 verde</b> y las demás apagadas, con el menor número de turnos.`},
- {id:"3b",t:"Nivel 3b",s:"9 lámparas",n:9,q:3,meta:[1,2,0,1,2,0,1,2,0],min:9,fan:()=>granVictoria(),
-  regla:`Nueve lámparas, todas apagadas, con la misma regla: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso (la 9 y la 1 también son vecinas).<br>Deja las lámparas así, de la 1 a la 9: ${[1,2,0,1,2,0,1,2,0].map((c,i)=>`<span class="chip ${["ch0","chR","chV"][c]}">${i+1}</span>`).join(" ")}<br>es decir, <b>roja, verde y apagada, repetido tres veces</b>, con el menor número de turnos.`}];
+ {id:"3b",t:"Nivel 3b",s:"cinco de golpe",n:9,q:3,alc:2,meta:[2,0,0,0,0,0,0,0,0],min:16,fan:()=>granVictoria(),
+  regla:`Nueve lámparas, todas apagadas: ${CICLO}. <b>¡Ahora cambian cinco!</b> Toca una lámpara: <b>ella y las dos vecinas de cada lado</b> avanzan un paso (la 9 y la 1 también son vecinas).<br>Deja las lámparas así, de la 1 a la 9: ${[2,0,0,0,0,0,0,0,0].map((c,i)=>`<span class="chip ${["ch0","chR","chV"][c]}">${i+1}</span>`).join(" ")}<br>es decir, <b>solo la lámpara 1 en verde</b>, con el menor número de turnos.`}];
 const IMP_TXT="Si crees que una meta no se puede conseguir, pulsa «Es imposible».";
 
 /* lógica pura */
-function mover(est,q,i){const n=est.length,e=est.slice();for(const d of [-1,0,1]){const k=(i+d+n)%n;e[k]=(e[k]+1)%q;}return e;}
+const ALC=a=>a===2?[-2,-1,0,1,2]:[-1,0,1];
+function mover(est,q,i,a){const n=est.length,e=est.slice();for(const d of ALC(a)){const k=(i+d+n)%n;e[k]=(e[k]+1)%q;}return e;}
 const igual=(a,b)=>a.every((v,i)=>v===b[i]);
 
 /* ============================================================
@@ -245,14 +246,14 @@ function pintarMeta(){
 /* tocar una lámpara */
 function tocar(i){
  if(fin){sfx("no");mensaje("Pulsa «Empezar de nuevo» o «Deshacer» para seguir jugando.");return;}
- hist.push(est);est=mover(est,N.q,i);turnos++;
- for(const d of [-1,0,1]){const k=(i+d+N.n)%N.n;destellos.push({k,t:0});const p=posLamp(N.n,k),pal=palDe(N.q,est[k]);
+ hist.push(est);est=mover(est,N.q,i,N.alc);turnos++;
+ for(const d of ALC(N.alc)){const k=(i+d+N.n)%N.n;destellos.push({k,t:0});const p=posLamp(N.n,k),pal=palDe(N.q,est[k]);
   for(let s=0;s<10;s++){const a=Math.random()*Math.PI*2,v=.6+Math.random()*1.6;chispas.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vida:18+Math.random()*12,col:s%3?(pal.halo||"#ffffff"):"#ffffff"});}}
  if(igual(est,N.meta)){
   fin=true;
   if(N.min!==null&&turnos<=N.min){marcar(2);mensaje(`¡Conseguido en <b>${turnos}</b> turnos! No se puede hacer con menos. ★`,"bien");if(!AUD.mudo)N.fan();papelillos(8);}
   else{marcar(1);sfx("pista");mensaje(`¡Conseguido en <b>${turnos}</b> turnos! Pero se puede con menos: inténtalo otra vez.`,"bien");}
- }else{sfx("moneda");mensaje(`Turno ${turnos}: han cambiado las lámparas ${[-1,0,1].map(d=>(i+d+N.n)%N.n+1).join(", ")}.`);}
+ }else{sfx("moneda");mensaje(`Turno ${turnos}: han cambiado las lámparas ${ALC(N.alc).map(d=>(i+d+N.n)%N.n+1).join(", ")}.`);}
  hud();
 }
 function deshacer(){if(!hist.length)return;est=hist.pop();turnos--;fin=false;detener();sfx("bajar");mensaje("Deshecho.");hud();}
@@ -278,13 +279,13 @@ function dibujar(){
  frame++;
  cx.clearRect(0,0,S,S);cx.drawImage(fondo(N.n),0,0);
  const g=geom(N.n),fase=Math.floor(frame/10)&3;
- // trío señalado: aros de rayas que giran
- if(hover>=0&&!fin)for(const d of [-1,0,1]){
+ for(let i=0;i<N.n;i++){const p=posLamp(N.n,i),sp=lampara(g.r,palDe(N.q,est[i]),fase);cx.drawImage(sp,p.x-(sp.width>>1),p.y-(sp.height>>1));}
+ // lámparas señaladas: aros de rayas que giran
+ if(hover>=0&&!fin)for(const d of ALC(N.alc)){
   const k=(hover+d+N.n)%N.n,p=posLamp(N.n,k),rr=g.r+6;
   for(let y=-rr-2;y<=rr+2;y++)for(let X=-rr-2;X<=rr+2;X++){const dd=Math.sqrt(X*X+y*y);if(dd<rr||dd>rr+2)continue;
    const a=Math.atan2(y,X);px(cx,(Math.floor(a*6/Math.PI*2+frame/6)&1)?"#ffffff":"#1d1147",p.x+X,p.y+y);}
  }
- for(let i=0;i<N.n;i++){const p=posLamp(N.n,i),sp=lampara(g.r,palDe(N.q,est[i]),fase);cx.drawImage(sp,p.x-(sp.width>>1),p.y-(sp.height>>1));}
  cx.drawImage(placas(N.n),0,0);
  // destello blanco que se abre al cambiar
  for(let j=destellos.length-1;j>=0;j--){const f=destellos[j];f.t++;if(f.t>12){destellos.splice(j,1);continue;}

@@ -2,7 +2,7 @@
 // Uso: node probar.js [url]   (por defecto http://127.0.0.1:8798/)
 const {chromium}=require("playwright");
 const URL=(process.argv[2]||"http://127.0.0.1:8798/")+"?rapido";
-const SOL={"1":[1,3,4,6,0],"2":[2,2,3,5,5,6],"3b":[1,2,3,4,4,5,5,6,6]};
+const SOL={"1":[1,3,4,6,0],"2":[2,2,3,5,5,6],"3b":[0,0,1,1,2,3,3,4,4,5,5,6,6,7,8,8]};
 (async()=>{
  const b=await chromium.launch(),p=await b.newPage({viewport:{width:1100,height:1000}});
  const errores=[];p.on("pageerror",e=>errores.push(e.message));p.on("console",m=>{if(m.type()==="error")errores.push(m.text());});
@@ -10,7 +10,7 @@ const SOL={"1":[1,3,4,6,0],"2":[2,2,3,5,5,6],"3b":[1,2,3,4,4,5,5,6,6]};
  // 1) búsqueda en anchura con la misma función mover() de la web
  const bfs=await p.evaluate(()=>NIV.map(l=>{
   const k=e=>e.join(""),ini=new Array(l.n).fill(0),dist=new Map([[k(ini),0]]),cola=[ini];
-  while(cola.length){const e=cola.shift(),d=dist.get(k(e));for(let i=0;i<l.n;i++){const f=mover(e,l.q,i),kf=k(f);if(!dist.has(kf)){dist.set(kf,d+1);cola.push(f);}}}
+  while(cola.length){const e=cola.shift(),d=dist.get(k(e));for(let i=0;i<l.n;i++){const f=mover(e,l.q,i,l.alc),kf=k(f);if(!dist.has(kf)){dist.set(kf,d+1);cola.push(f);}}}
   const dm=dist.get(k(l.meta));return {id:l.id,min:l.min,bfs:dm===undefined?null:dm,alcanzables:dist.size};
  }));
  let ok=true;
