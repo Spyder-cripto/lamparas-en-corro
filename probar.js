@@ -3,7 +3,7 @@
 const {chromium}=require("playwright");
 const URL=(process.argv[2]||"http://127.0.0.1:8798/")+"?rapido";
 const SOL={"1":[1,3,4,6,0],"2":[2,2,3,5,5,6],"3b":[0,0,1,1,2,3,3,4,4,5,5,6,6,7,8,8],
- "m":[6,6,4,6,6,6,6,4,6].flatMap((v,i)=>Array(v).fill(i))};
+ "m":[6,6,6,6,6,6,6,6,6].flatMap((v,i)=>Array(v).fill(i))};
 (async()=>{
  const b=await chromium.launch(),p=await b.newPage({viewport:{width:1100,height:1000}});
  const errores=[];p.on("pageerror",e=>errores.push(e.message));p.on("console",m=>{if(m.type()==="error")errores.push(m.text());});
