@@ -450,7 +450,7 @@ const NIV=[
  {id:"3a",t:"Nivel 3a",s:"9 lámparas",n:9,q:3,meta:[1,2,0,0,0,0,0,0,0],min:null,fan:()=>campanasDelOraculo(),
   regla:`Nueve lámparas, con la misma regla: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso.<br>Deja la <b>1 roja</b>, la <b>2 verde</b> y las demás apagadas, con el menor número de turnos.`},
  {id:"3b",t:"Nivel 3b",s:"9 lámparas",n:9,q:3,meta:[1,2,0,1,2,0,1,2,0],min:9,fan:()=>granVictoria(),
-  regla:`Nueve lámparas: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso.<br>Consigue <b>roja, verde, apagada</b> tres veces seguidas (de la 1 a la 9), con el menor número de turnos.`}];
+  regla:`Nueve lámparas, todas apagadas, con la misma regla: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso (la 9 y la 1 también son vecinas).<br>Deja las lámparas así, de la 1 a la 9: ${[1,2,0,1,2,0,1,2,0].map((c,i)=>`<span class="chip ${["ch0","chR","chV"][c]}">${i+1}</span>`).join(" ")}<br>es decir, <b>roja, verde y apagada, repetido tres veces</b>, con el menor número de turnos.`}];
 const IMP_TXT="Si crees que una meta no se puede conseguir, pulsa «Es imposible».";
 
 /* lógica pura */
