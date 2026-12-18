@@ -1,0 +1,37 @@
+// Robot: comprueba en el navegador la lógica (mínimos por búsqueda completa) y juega los cuatro retos con clics de verdad.
+// Uso: node probar.js [url]   (por defecto http://127.0.0.1:8798/)
+const {chromium}=require("playwright");
+const URL=(process.argv[2]||"http://127.0.0.1:8798/")+"?rapido";
+const SOL={"1":[1,3,4,6,0],"2":[2,2,3,5,5,6],"3b":[1,2,3,4,4,5,5,6,6]};
+(async()=>{
+ const b=await chromium.launch(),p=await b.newPage({viewport:{width:1100,height:1000}});
+ const errores=[];p.on("pageerror",e=>errores.push(e.message));p.on("console",m=>{if(m.type()==="error")errores.push(m.text());});
+ await p.goto(URL);await p.waitForTimeout(800);
+ // 1) búsqueda en anchura con la misma función mover() de la web
+ const bfs=await p.evaluate(()=>NIV.map(l=>{
+  const k=e=>e.join(""),ini=new Array(l.n).fill(0),dist=new Map([[k(ini),0]]),cola=[ini];
+  while(cola.length){const e=cola.shift(),d=dist.get(k(e));for(let i=0;i<l.n;i++){const f=mover(e,l.q,i),kf=k(f);if(!dist.has(kf)){dist.set(kf,d+1);cola.push(f);}}}
+  const dm=dist.get(k(l.meta));return {id:l.id,min:l.min,bfs:dm===undefined?null:dm,alcanzables:dist.size};
+ }));
+ let ok=true;
+ for(const r of bfs){const bien=r.min===r.bfs;ok=ok&&bien;console.log(`nivel ${r.id}: mínimo declarado ${r.min}, búsqueda ${r.bfs}, estados alcanzables ${r.alcanzables}`,bien?"✔":"✘");}
+ const clic=async i=>{const pt=await p.evaluate(i=>{const q=posLamp(N.n,i),r=cv.getBoundingClientRect();return {x:r.left+q.x*r.width/300,y:r.top+q.y*r.height/300};},i);await p.mouse.click(pt.x,pt.y);};
+ const msg=()=>p.$eval("#msg",e=>e.textContent);
+ const nivel=async id=>{await p.evaluate(id=>empezar(NIV.findIndex(l=>l.id===id)),id);};
+ const espera=async(cond,txt)=>{const m=await msg();const b=cond(m);ok=ok&&b;console.log(" ",b?"✔":"✘",txt,"→",m);};
+ for(const id of ["1","2","3b"]){
+  await nivel(id);for(const i of SOL[id])await clic(i);
+  await espera(m=>m.includes("No se puede hacer con menos"),`nivel ${id} con la solución mínima`);
+  // con dos turnos de más (q veces la misma lámpara = nada) sale «se puede con menos»
+  await nivel(id);const q=await p.evaluate(()=>N.q);for(let r=0;r<q;r++)await clic(0);for(const i of SOL[id])await clic(i);
+  await espera(m=>m.includes("se puede con menos"),`nivel ${id} con ${q} turnos de más`);
+  await nivel(id);await p.click("#bImp");await espera(m=>m.includes("Sí se puede"),`nivel ${id}: «Es imposible» es un error`);
+ }
+ await nivel("3a");await clic(0);await clic(4);await p.click("#bDes");
+ await espera(m=>m.includes("Deshecho"),"deshacer");
+ const t=await p.$eval("#turnos",e=>e.textContent);ok=ok&&t==="1";console.log("  turnos tras deshacer:",t);
+ await p.click("#bImp");await espera(m=>m.includes("es imposible"),"nivel 3a: «Es imposible» acierta");
+ const marcas=await p.$$eval("#niv button",bs=>bs.map(b=>b.textContent));console.log("  botones:",marcas.join(" | "));
+ if(errores.length){ok=false;console.log("ERRORES:",errores);}
+ console.log(ok?"TODO BIEN":"HAY FALLOS");await b.close();process.exit(ok?0:1);
+})();
