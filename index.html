@@ -596,7 +596,7 @@ function botonesNivel(){
   b.innerHTML=`${l.t}${m}<small>${l.s}</small>`;b.onclick=()=>empezar(i);$("niv").append(b);
  });
 }
-function mensaje(t,cl){const m=$("msg");m.innerHTML=t;m.className="msg px"+(cl?" "+cl:"");if(cl){const r=m.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)m.scrollIntoView({block:"nearest",behavior:"smooth"});}}
+function mensaje(t,cl){const m=$("msg");m.innerHTML="<span>"+t+"</span>";m.className="msg px"+(cl?" "+cl:"");if(cl){const r=m.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)m.scrollIntoView({block:"nearest",behavior:"smooth"});}}
 function empezar(i){
  detener();N=NIV[i];est=new Array(N.n).fill(0);hist=[];turnos=0;fin=false;pistas=0;pistaEn=-1;$("bPis").hidden=$("npis").hidden=!N.pista;hover=-1;destellos=[];chispas=[];
  try{grabar("nivel",i);}catch(e){}
