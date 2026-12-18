@@ -61,11 +61,12 @@ h1 span{display:inline-block;white-space:pre}
  <div class="tablero px"><canvas id="cv" width="300" height="300"></canvas></div>
  <div class="lado">
   <div class="tarj px" style="--f:#d6f5ff"><h3>META</h3><canvas id="meta" width="300" height="300"></canvas></div>
-  <div class="tarj px cont" style="--f:#ffe0f0"><h3>TURNOS</h3><div id="turnos">0</div></div>
+  <div class="tarj px cont" style="--f:#ffe0f0"><h3>TURNOS</h3><div id="turnos">0</div><div id="npis" hidden style="font-weight:900;font-size:14px">💡 Pistas: <span id="pis">0</span></div></div>
   <div class="bt">
    <button class="px" id="bDes" style="--f:#fff2a8">↶ Deshacer</button>
    <button class="px" id="bRei" style="--f:#c9f58b">⟲ Empezar de nuevo</button>
    <button class="px" id="bImp" style="--f:#ffc2d1">🚫 Es imposible</button>
+   <button class="px" id="bPis" style="--f:#ffe45e" hidden>💡 Pista</button>
    <button class="px" id="bSon" style="--f:#d9c2ff">🔊 Sonido</button>
   </div>
  </div>
@@ -449,9 +450,9 @@ const NIV=[
   regla:`Ahora cada lámpara tiene tres estados: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso.<br>Deja la <b>1 roja</b>, la <b>2 verde</b> y las demás apagadas, con el menor número de turnos.`},
  {id:"3a",t:"Nivel 3a",s:"9 lámparas",n:9,q:3,meta:[1,2,0,0,0,0,0,0,0],min:null,fan:()=>campanasDelOraculo(),
   regla:`Nueve lámparas, con la misma regla: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso.<br>Deja la <b>1 roja</b>, la <b>2 verde</b> y las demás apagadas, con el menor número de turnos.`},
- {id:"3b",t:"Nivel 3b",s:"cinco de golpe",n:9,q:3,alc:2,meta:[2,0,0,0,0,0,0,0,0],min:16,fan:()=>granVictoria(),
+ {id:"3b",t:"Nivel 3b",s:"cinco de golpe",n:9,q:3,alc:2,meta:[2,0,0,0,0,0,0,0,0],min:16,pista:true,fan:()=>granVictoria(),
   regla:`Nueve lámparas, todas apagadas: ${CICLO}. <b>¡Ahora cambian cinco!</b> Toca una lámpara: <b>ella y las dos vecinas de cada lado</b> avanzan un paso (la 9 y la 1 también son vecinas).<br>Deja las lámparas así, de la 1 a la 9: ${[2,0,0,0,0,0,0,0,0].map((c,i)=>`<span class="chip ${["ch0","chR","chV"][c]}">${i+1}</span>`).join(" ")}<br>es decir, <b>solo la lámpara 1 en verde</b>, con el menor número de turnos.`},
- {id:"m",t:"Maestro",s:"7 colores",n:9,q:7,alc:2,meta:[5,0,0,0,0,0,0,0,0],min:50,fan:()=>vueloDelDragon(),
+ {id:"m",t:"Maestro",s:"7 colores",n:9,q:7,alc:2,meta:[5,0,0,0,0,0,0,0,0],min:50,pista:true,fan:()=>vueloDelDragon(),
   regla:`<b>Nivel Maestro.</b> Nueve lámparas, todas apagadas, y ahora <b>siete estados</b>: ${R0} → <span class="chip chR">roja</span> → <span class="chip chO">naranja</span> → <span class="chip chA">amarilla</span> → <span class="chip chV">verde</span> → <span class="chip chB">azul</span> → <span class="chip chM">morada</span> → ${R0}.<br>Toca una lámpara: <b>ella y las dos vecinas de cada lado</b> avanzan un paso (la 9 y la 1 también son vecinas).<br>Deja las lámparas así, de la 1 a la 9: ${[5,0,0,0,0,0,0,0,0].map((c,i)=>`<span class="chip ${["ch0","chR","chO","chA","chV","chB","chM"][c]}">${i+1}</span>`).join(" ")}<br>es decir, <b>solo la lámpara 1 en azul</b>, con el menor número de turnos.`}];
 const IMP_TXT="Si crees que una meta no se puede conseguir, pulsa «Es imposible».";
 
@@ -575,7 +576,7 @@ function lampara(r,pal,fase){
 /* ============================================================
    ESTADO Y PARTIDA
    ============================================================ */
-let N=NIV[0],est=[],hist=[],turnos=0,fin=false,hover=-1,frame=0,destellos=[],chispas=[];
+let N=NIV[0],est=[],hist=[],turnos=0,fin=false,pistas=0,pistaEn=-1,hover=-1,frame=0,destellos=[],chispas=[];
 const cv=$("cv"),cx=cv.getContext("2d");cx.imageSmoothingEnabled=false;
 const mc=$("meta"),mx=mc.getContext("2d");mx.imageSmoothingEnabled=false;
 function leer(k,d){try{const v=localStorage.getItem("lamparas-en-corro:"+k);return v===null?d:JSON.parse(v)}catch(e){return d}}
@@ -597,12 +598,12 @@ function botonesNivel(){
 }
 function mensaje(t,cl){const m=$("msg");m.innerHTML=t;m.className="msg px"+(cl?" "+cl:"");if(cl){const r=m.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)m.scrollIntoView({block:"nearest",behavior:"smooth"});}}
 function empezar(i){
- detener();N=NIV[i];est=new Array(N.n).fill(0);hist=[];turnos=0;fin=false;hover=-1;destellos=[];chispas=[];
+ detener();N=NIV[i];est=new Array(N.n).fill(0);hist=[];turnos=0;fin=false;pistas=0;pistaEn=-1;$("bPis").hidden=$("npis").hidden=!N.pista;hover=-1;destellos=[];chispas=[];
  try{grabar("nivel",i);}catch(e){}
  $("regla").innerHTML=N.regla;botonesNivel();pintarMeta();hud();
- mensaje("Toca una lámpara para empezar. "+IMP_TXT);
+ mensaje("Toca una lámpara para empezar. "+IMP_TXT+(N.pista?" Si te atascas, pulsa «Pista» (sin pistas te llevas la ★).":""));
 }
-function hud(){$("turnos").textContent=turnos;$("bDes").disabled=!hist.length;$("bImp").disabled=fin;}
+function hud(){$("turnos").textContent=turnos;$("bDes").disabled=!hist.length;$("bImp").disabled=fin;$("bPis").disabled=fin;$("pis").textContent=pistas;}
 function pintarMeta(){
  mx.clearRect(0,0,S,S);mx.drawImage(fondo(N.n),0,0);
  const g=geom(N.n);
@@ -613,18 +614,37 @@ function pintarMeta(){
 /* tocar una lámpara */
 function tocar(i){
  if(fin){sfx("no");mensaje("Pulsa «Empezar de nuevo» o «Deshacer» para seguir jugando.");return;}
- hist.push(est);est=mover(est,N.q,i,N.alc);turnos++;
+ hist.push(est);est=mover(est,N.q,i,N.alc);turnos++;pistaEn=-1;
  for(const d of ALC(N.alc)){const k=(i+d+N.n)%N.n;destellos.push({k,t:0});const p=posLamp(N.n,k),pal=palDe(N.q,est[k]);
   for(let s=0;s<10;s++){const a=Math.random()*Math.PI*2,v=.6+Math.random()*1.6;chispas.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vida:18+Math.random()*12,col:s%3?(pal.halo||"#ffffff"):"#ffffff"});}}
  if(igual(est,N.meta)){
   fin=true;
-  if(N.min!==null&&turnos<=N.min){marcar(2);mensaje(`¡Conseguido en <b>${turnos}</b> turnos! No se puede hacer con menos. ★`,"bien");if(!AUD.mudo)N.fan();papelillos(8);}
-  else{marcar(1);sfx("pista");mensaje(`¡Conseguido en <b>${turnos}</b> turnos! Pero se puede con menos: inténtalo otra vez.`,"bien");}
+  if(N.min!==null&&turnos<=N.min&&pistas){marcar(1);sfx("pista");mensaje(`¡Conseguido en <b>${turnos}</b> turnos, el mínimo, con <b>${pistas}</b> ${pistas===1?"pista":"pistas"}! Sin pistas te llevarías la ★.`,"bien");}
+  else if(N.min!==null&&turnos<=N.min){marcar(2);mensaje(`¡Conseguido en <b>${turnos}</b> turnos! No se puede hacer con menos. ★`,"bien");if(!AUD.mudo)N.fan();papelillos(8);}
+  else{marcar(1);sfx("pista");mensaje(`¡Conseguido en <b>${turnos}</b> turnos${pistas?` con <b>${pistas}</b> ${pistas===1?"pista":"pistas"}`:""}! Pero se puede con menos: inténtalo otra vez.`,"bien");}
  }else{sfx("moneda");mensaje(`Turno ${turnos}: han cambiado las lámparas ${ALC(N.alc).map(d=>(i+d+N.n)%N.n+1).join(", ")}.`);}
  hud();
 }
-function deshacer(){if(!hist.length)return;est=hist.pop();turnos--;fin=false;detener();sfx("bajar");mensaje("Deshecho.");hud();}
-function reiniciar(){if(!turnos&&!fin)return;est=new Array(N.n).fill(0);hist=[];turnos=0;fin=false;detener();sfx("bajar");mensaje("Todas apagadas otra vez. "+IMP_TXT);hud();}
+function deshacer(){if(!hist.length)return;est=hist.pop();pistaEn=-1;turnos--;fin=false;detener();sfx("bajar");mensaje("Deshecho.");hud();}
+function reiniciar(){if(!turnos&&!fin)return;est=new Array(N.n).fill(0);pistaEn=-1;hist=[];turnos=0;fin=false;detener();sfx("bajar");mensaje("Todas apagadas otra vez. "+IMP_TXT);hud();}
+/* pista: el reparto de toques que lleva de aquí a la meta es único (en estos niveles el sistema es invertible) */
+function resolverDesde(e){
+ const q=N.q,n=N.n,cero=new Array(n).fill(0),col=[...Array(n).keys()].map(i=>mover(cero,q,i,N.alc));
+ const M=[...Array(n).keys()].map(j=>col.map(c=>c[j]).concat([((N.meta[j]-e[j])%q+q)%q]));
+ const inv=a=>{for(let x=1;x<q;x++)if(a*x%q===1)return x;return 0;};let r=0;
+ for(let c=0;c<n;c++){const f=M.findIndex((x,i)=>i>=r&&x[c]%q);if(f<0)continue;[M[r],M[f]]=[M[f],M[r]];const iv=inv(M[r][c]);if(!iv)return null;M[r]=M[r].map(v=>v*iv%q);
+  for(let i=0;i<n;i++)if(i!==r&&M[i][c]){const k=M[i][c];M[i]=M[i].map((v,j)=>((v-k*M[r][j])%q+q)%q);}r++;}
+ return r<n?null:M.map(x=>x[n]);
+}
+function pista(){
+ if(fin||!N.pista)return;
+ const m=resolverDesde(est);if(!m)return;
+ const falta=m.reduce((a,b)=>a+b,0);
+ pistas++;pistaEn=m.findIndex(v=>v>0);sfx("pista");
+ if(turnos+falta>N.min)mensaje(`💡 Toca la lámpara <b>${pistaEn+1}</b>. Ojo: llevas toques de más y ya no llegarás en el mínimo. Si quieres, pulsa «Empezar de nuevo».`,"mal");
+ else mensaje(`💡 Toca la lámpara <b>${pistaEn+1}</b>.`);
+ hud();
+}
 function imposible(){
  if(fin)return;
  if(N.min===null){fin=true;marcar(2);hud();mensaje("¡Exacto: es imposible! Por muchos turnos que des, esa meta no llega nunca. ★","bien");if(!AUD.mudo)N.fan();papelillos(8);}
@@ -653,6 +673,9 @@ function dibujar(){
   for(let y=-rr-2;y<=rr+2;y++)for(let X=-rr-2;X<=rr+2;X++){const dd=Math.sqrt(X*X+y*y);if(dd<rr||dd>rr+2)continue;
    const a=Math.atan2(y,X);px(cx,(Math.floor(a*6/Math.PI*2+frame/6)&1)?"#ffffff":"#1d1147",p.x+X,p.y+y);}
  }
+ // pista: aro grueso que parpadea en amarillo y rosa
+ if(pistaEn>=0&&!fin){const p=posLamp(N.n,pistaEn),r1=g.r+7+((frame>>3)&1),col=(frame>>4)&1?"#ffd400":"#ff3d81";
+  for(let y=-r1-4;y<=r1+4;y++)for(let X=-r1-4;X<=r1+4;X++){const dd=Math.sqrt(X*X+y*y);if(dd<r1||dd>r1+3.5)continue;px(cx,dd>r1+2.5||dd<r1+1?"#1d1147":col,p.x+X,p.y+y);}}
  cx.drawImage(placas(N.n),0,0);
  // destello blanco que se abre al cambiar
  for(let j=destellos.length-1;j>=0;j--){const f=destellos[j];f.t++;if(f.t>12){destellos.splice(j,1);continue;}
@@ -662,7 +685,7 @@ function dibujar(){
  requestAnimationFrame(dibujar);
 }
 
-$("bDes").onclick=deshacer;$("bRei").onclick=reiniciar;$("bImp").onclick=imposible;
+$("bDes").onclick=deshacer;$("bRei").onclick=reiniciar;$("bImp").onclick=imposible;$("bPis").onclick=pista;
 const bSon=$("bSon"),rotulo=()=>bSon.textContent=AUD.mudo?"🔇 Silencio":"🔊 Sonido";
 bSon.onclick=()=>{AUD.mudo=!AUD.mudo;try{localStorage.setItem("lamparas-en-corro:mudo",AUD.mudo?"1":"0")}catch(e){}if(AUD.mudo)detener();rotulo();};rotulo();
 

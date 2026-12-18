@@ -46,6 +46,19 @@ const SOL={"1":[1,3,4,6,0],"2":[2,2,3,5,5,6],"3b":[0,0,1,1,2,3,3,4,4,5,5,6,6,7,8
  await espera(m=>m.includes("Deshecho"),"deshacer");
  const t=await p.$eval("#turnos",e=>e.textContent);ok=ok&&t==="1";console.log("  turnos tras deshacer:",t);
  await p.click("#bImp");await espera(m=>m.includes("es imposible"),"nivel 3a: «Es imposible» acierta");
+ // pistas: solo en 3b y Maestro; siguiendo las pistas desde cero se llega en el mínimo
+ const oculto=async()=>p.$eval("#bPis",e=>e.hidden);
+ for(const id of ["1","2","3a"]){await nivel(id);const h=await oculto();ok=ok&&h;console.log(" ",h?"✔":"✘",`nivel ${id}: sin botón Pista`);}
+ const seguirPistas=async()=>{let n=0;while(n<80){await p.click("#bPis");const k=await p.evaluate(()=>pistaEn);await clic(k);n++;if((await msg()).includes("Conseguido"))break;}return n;};
+ for(const id of ["3b","m"]){
+  await nivel(id);const h=await oculto();ok=ok&&!h;
+  const n=await seguirPistas();const mn=await p.evaluate(()=>N.min);
+  await espera(m=>m.includes("el mínimo, con")&&n===mn,`nivel ${id}: siguiendo ${n} pistas desde cero`);
+  await nivel(id);const q=await p.evaluate(()=>N.q);for(let r=0;r<q;r++)await clic(3);
+  await p.click("#bPis");await espera(m=>m.includes("toques de más"),`nivel ${id}: pista tras ${q} toques de más`);
+  await clic(await p.evaluate(()=>pistaEn));await seguirPistas();
+  await espera(m=>m.includes("se puede con menos")&&m.includes("pistas"),`nivel ${id}: termina con pistas y toques de más`);
+ }
  const marcas=await p.$$eval("#niv button",bs=>bs.map(b=>b.textContent));console.log("  botones:",marcas.join(" | "));
  if(errores.length){ok=false;console.log("ERRORES:",errores);}
  console.log(ok?"TODO BIEN":"HAY FALLOS");await b.close();process.exit(ok?0:1);
