@@ -18,14 +18,14 @@ button{font-family:'Nunito','Trebuchet MS',sans-serif;font-weight:800;color:var(
 .px{background:var(--f,#fff);box-shadow:0 -4px 0 0 var(--ink),0 4px 0 0 var(--ink),-4px 0 0 0 var(--ink),4px 0 0 0 var(--ink);margin:4px}
 h1{font-family:'Press Start 2P',monospace;font-size:clamp(20px,6vw,44px);line-height:1.3;margin:8px 0 12px;text-align:center;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
 h1 span{display:inline-block;white-space:pre}
-.niv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 8px;margin:10px auto;max-width:640px}
+.niv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 8px;margin:10px auto;max-width:760px}
 .niv button{border:0;padding:6px 2px;font-size:15px;line-height:1.15;min-width:0}
 .niv button small{display:block;font-size:11px;font-weight:700}
 .niv button.act{background:#1d1147!important;color:#fff}
 .niv button.act small{color:var(--c2)}
 .regla{font-weight:700;font-size:15px;line-height:1.45;margin:14px auto;padding:8px 12px;--f:#fff7c2;max-width:720px;text-align:center}
 .chip{display:inline-block;border:2px solid var(--ink);border-radius:999px;padding:0 8px;font-weight:900;font-size:13px;line-height:1.5;white-space:nowrap}
-.ch0{background:#c9d0d8}.chY{background:#ffd95a}.chR{background:#ff5f7c;color:#fff}.chV{background:#22d16b}
+.ch0{background:#c9d0d8}.chY{background:#ffd95a}.chR{background:#ff5f7c;color:#fff}.chV{background:#22d16b}.chO{background:#ff7410;color:#fff}.chA{background:#ffe11a}.chB{background:#3d8bff;color:#fff}.chM{background:#a35cff;color:#fff}
 .juego{display:grid;grid-template-columns:minmax(0,520px) 210px;justify-content:center;gap:14px;align-items:start;margin-top:8px}
 .tablero{padding:0;line-height:0}
 #cv{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
@@ -450,7 +450,9 @@ const NIV=[
  {id:"3a",t:"Nivel 3a",s:"9 lámparas",n:9,q:3,meta:[1,2,0,0,0,0,0,0,0],min:null,fan:()=>campanasDelOraculo(),
   regla:`Nueve lámparas, con la misma regla: ${CICLO}. Toca una lámpara: <b>ella y sus dos vecinas</b> avanzan un paso.<br>Deja la <b>1 roja</b>, la <b>2 verde</b> y las demás apagadas, con el menor número de turnos.`},
  {id:"3b",t:"Nivel 3b",s:"cinco de golpe",n:9,q:3,alc:2,meta:[2,0,0,0,0,0,0,0,0],min:16,fan:()=>granVictoria(),
-  regla:`Nueve lámparas, todas apagadas: ${CICLO}. <b>¡Ahora cambian cinco!</b> Toca una lámpara: <b>ella y las dos vecinas de cada lado</b> avanzan un paso (la 9 y la 1 también son vecinas).<br>Deja las lámparas así, de la 1 a la 9: ${[2,0,0,0,0,0,0,0,0].map((c,i)=>`<span class="chip ${["ch0","chR","chV"][c]}">${i+1}</span>`).join(" ")}<br>es decir, <b>solo la lámpara 1 en verde</b>, con el menor número de turnos.`}];
+  regla:`Nueve lámparas, todas apagadas: ${CICLO}. <b>¡Ahora cambian cinco!</b> Toca una lámpara: <b>ella y las dos vecinas de cada lado</b> avanzan un paso (la 9 y la 1 también son vecinas).<br>Deja las lámparas así, de la 1 a la 9: ${[2,0,0,0,0,0,0,0,0].map((c,i)=>`<span class="chip ${["ch0","chR","chV"][c]}">${i+1}</span>`).join(" ")}<br>es decir, <b>solo la lámpara 1 en verde</b>, con el menor número de turnos.`},
+ {id:"m",t:"Maestro",s:"7 colores",n:9,q:7,alc:2,meta:[5,0,0,0,0,0,0,0,0],min:50,fan:()=>vueloDelDragon(),
+  regla:`<b>Nivel Maestro.</b> Nueve lámparas, todas apagadas, y ahora <b>siete estados</b>: ${R0} → <span class="chip chR">roja</span> → <span class="chip chO">naranja</span> → <span class="chip chA">amarilla</span> → <span class="chip chV">verde</span> → <span class="chip chB">azul</span> → <span class="chip chM">morada</span> → ${R0}.<br>Toca una lámpara: <b>ella y las dos vecinas de cada lado</b> avanzan un paso (la 9 y la 1 también son vecinas).<br>Deja las lámparas así, de la 1 a la 9: ${[5,0,0,0,0,0,0,0,0].map((c,i)=>`<span class="chip ${["ch0","chR","chO","chA","chV","chB","chM"][c]}">${i+1}</span>`).join(" ")}<br>es decir, <b>solo la lámpara 1 en azul</b>, con el menor número de turnos.`}];
 const IMP_TXT="Si crees que una meta no se puede conseguir, pulsa «Es imposible».";
 
 /* lógica pura */
@@ -466,8 +468,13 @@ const PAL={
  off:{edge:"#59606b",main:"#8d96a3",light:"#bcc4ce",core:"#e4e8ee",fil:"#4a4f59"},
  Y:{edge:"#b86e00",main:"#ffb703",light:"#ffd95a",core:"#fff6c4",halo:"#ffe27a",fil:"#fffbe0"},
  R:{edge:"#9c0d2b",main:"#ff2e55",light:"#ff8aa0",core:"#ffe0e6",halo:"#ff8fa6",fil:"#fff0f3"},
- V:{edge:"#0a7a39",main:"#1fd36b",light:"#8af2b4",core:"#e2ffef",halo:"#7ef0ae",fil:"#f0fff6"}};
-const palDe=(q,s)=>s===0?PAL.off:q===2?PAL.Y:(s===1?PAL.R:PAL.V);
+ V:{edge:"#0a7a39",main:"#1fd36b",light:"#8af2b4",core:"#e2ffef",halo:"#7ef0ae",fil:"#f0fff6"},
+ O:{edge:"#a63c00",main:"#ff7410",light:"#ffaa5e",core:"#ffe9d6",halo:"#ffa45c",fil:"#fff3e6"},
+ A:{edge:"#b89400",main:"#ffe11a",light:"#fff27a",core:"#fffcdc",halo:"#fff07a",fil:"#fffdf0"},
+ B:{edge:"#123f9e",main:"#2f7bff",light:"#8fbaff",core:"#e3eeff",halo:"#86b2ff",fil:"#eef4ff"},
+ M:{edge:"#4b1a8f",main:"#9a4dff",light:"#cba3ff",core:"#f3e9ff",halo:"#c39bff",fil:"#f8f2ff"}};
+const SIETE=["off","R","O","A","V","B","M"];
+const palDe=(q,s)=>s===0?PAL.off:q===7?PAL[SIETE[s]]:q===2?PAL.Y:(s===1?PAL.R:PAL.V);
 const BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
 function px(x,col,X,Y,w,h){x.fillStyle=col;x.fillRect(X,Y,w||1,h||1);}
 function geom(n){return n===7?{R:92,r:20}:{R:97,r:17};}
@@ -580,7 +587,7 @@ function titulo(){
  $("tit").innerHTML=T.split(" ").map(w=>"<span>"+[...w].map(ch=>`<span style="color:${cols[k++%cols.length]}">${ch}</span>`).join("")+"</span>").join(" ");
 }
 function botonesNivel(){
- const h=leer("hechos",{}),cols=["#c9f58b","#8cf0ff","#ffe45e","#ffb3d9"];
+ const h=leer("hechos",{}),cols=["#c9f58b","#8cf0ff","#ffe45e","#ffb3d9","#d9c2ff"];
  $("niv").innerHTML="";
  NIV.forEach((l,i)=>{
   const b=document.createElement("button");b.className="px"+(l===N?" act":"");b.style.setProperty("--f",cols[i]);
